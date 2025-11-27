@@ -6,19 +6,16 @@ import (
 	"os"
 	"time"
 
+	logger "github.com/phasecurve/sway_rm/internal/logger"
 	"github.com/phasecurve/sway_rm/internal/security"
 )
-
-type Logger interface {
-	Printf(format string, v ...interface{})
-}
 
 type Server struct {
 	ShortCodeGenerator ShortCodeGenerator
 	APICodeGenerator   APICodeGenerator
 	KeyStore           security.KeyStorer
 	Output             io.Writer
-	Logger             Logger
+	Logger             logger.Logger
 	currentPairingCode string
 	pairingCodeExpiry  time.Time
 }
@@ -49,7 +46,7 @@ func WithOutput(output io.Writer) ServerOption {
 	}
 }
 
-func WithLogger(logger Logger) ServerOption {
+func WithLogger(logger logger.Logger) ServerOption {
 	return func(s *Server) {
 		s.Logger = logger
 	}
