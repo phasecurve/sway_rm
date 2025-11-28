@@ -1,34 +1,25 @@
-package plugin
+package registry
 
 import (
 	"context"
 	"errors"
 	"fmt"
+
+	p "github.com/phasecurve/sway_rm/internal/plugins"
 )
-
-type FeatureRegistry interface {
-	Register(Feature) error
-	Get(string) (Feature, bool)
-	InitAll(ctx context.Context) error
-	ShutdownAll(ctx context.Context) error
-}
-
-type Registry struct {
-	features map[string]Feature
-}
 
 func NewRegistry() *Registry {
 	return &Registry{
-		features: make(map[string]Feature),
+		features: make(map[string]p.Feature),
 	}
 }
 
-func (r *Registry) Register(feature Feature) error {
+func (r *Registry) Register(feature p.Feature) error {
 	r.features[feature.GetName()] = feature
 	return nil
 }
 
-func (r *Registry) Get(featureName string) (Feature, bool) {
+func (r *Registry) Get(featureName string) (p.Feature, bool) {
 	feature, found := r.features[featureName]
 	return feature, found
 }

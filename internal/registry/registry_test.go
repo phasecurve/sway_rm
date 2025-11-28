@@ -1,22 +1,25 @@
-package plugin
+package registry_test
 
 import (
 	"context"
 	"testing"
 
-	mk "github.com/phasecurve/sway_rm/internal/mocks"
 	"github.com/stretchr/testify/assert"
+
+	c "github.com/phasecurve/sway_rm/internal/context"
+	m "github.com/phasecurve/sway_rm/internal/mocks"
+	r "github.com/phasecurve/sway_rm/internal/registry"
 )
 
 func TestNewRegistry(t *testing.T) {
-	registry := NewRegistry()
+	registry := r.NewRegistry()
 
 	assert.NotNil(t, registry, "should initialise the registry as something, not nil")
 }
 
 func TestRegister_AddsFeature(t *testing.T) {
-	registry := NewRegistry()
-	mockFeature := new(mk.MockFeature).WithName("test")
+	registry := r.NewRegistry()
+	mockFeature := new(m.MockFeature).WithName("test")
 	feature := mockFeature
 
 	err := registry.Register(feature)
@@ -25,8 +28,8 @@ func TestRegister_AddsFeature(t *testing.T) {
 }
 
 func TestRegister_FeatureCanBeRetrieved(t *testing.T) {
-	registry := NewRegistry()
-	mockFeature := new(mk.MockFeature).WithName("test-feature")
+	registry := r.NewRegistry()
+	mockFeature := new(m.MockFeature).WithName("test-feature")
 
 	registry.Register(mockFeature)
 	retrieved, found := registry.Get("test-feature")
@@ -36,7 +39,7 @@ func TestRegister_FeatureCanBeRetrieved(t *testing.T) {
 }
 
 func TestGet_ReturnsFalseForNonExistentFeature(t *testing.T) {
-	registry := NewRegistry()
+	registry := r.NewRegistry()
 
 	retrieved, found := registry.Get("non-existent")
 
@@ -45,7 +48,7 @@ func TestGet_ReturnsFalseForNonExistentFeature(t *testing.T) {
 }
 
 func TestFeature_CanBeInitialized(t *testing.T) {
-	feature := new(mk.MockFeature).WithName("test")
+	feature := new(m.MockFeature).WithName("test")
 
 	err := feature.Init(context.Background())
 
@@ -53,9 +56,9 @@ func TestFeature_CanBeInitialized(t *testing.T) {
 }
 
 func TestInitAll_CallsInitOnAllFeatures(t *testing.T) {
-	registry := NewRegistry()
-	feature1 := new(mk.MockFeature).WithName("feature1")
-	feature2 := new(mk.MockFeature).WithName("feature2")
+	registry := r.NewRegistry()
+	feature1 := new(m.MockFeature).WithName("feature1")
+	feature2 := new(m.MockFeature).WithName("feature2")
 
 	registry.Register(feature1)
 	registry.Register(feature2)
@@ -65,7 +68,7 @@ func TestInitAll_CallsInitOnAllFeatures(t *testing.T) {
 }
 
 func TestFeature_CanBeShutdown(t *testing.T) {
-	feature := new(mk.MockFeature).WithName("test")
+	feature := new(m.MockFeature).WithName("test")
 
 	err := feature.Shutdown(context.Background())
 
@@ -73,9 +76,9 @@ func TestFeature_CanBeShutdown(t *testing.T) {
 }
 
 func TestShutdownAll_CallsShutdownOnAllFeatures(t *testing.T) {
-	registry := NewRegistry()
-	feature1 := new(mk.MockFeature).WithName("feature1")
-	feature2 := new(mk.MockFeature).WithName("feature2")
+	registry := r.NewRegistry()
+	feature1 := new(m.MockFeature).WithName("feature1")
+	feature2 := new(m.MockFeature).WithName("feature2")
 
 	registry.Register(feature1)
 	registry.Register(feature2)
@@ -85,13 +88,13 @@ func TestShutdownAll_CallsShutdownOnAllFeatures(t *testing.T) {
 }
 
 func TestContext_GetFeature_ReturnsFeatureFromRegistry(t *testing.T) {
-	logger := &mk.MockLogger{}
-	keyStore := &mk.MockKeyStore{}
-	registry := NewRegistry()
-	feature := new(mk.MockFeature).WithName("test-feature")
+	logger := &m.MockLogger{}
+	keyStore := &m.MockKeyStore{}
+	registry := r.NewRegistry()
+	feature := new(m.MockFeature).WithName("test-feature")
 	registry.Register(feature)
 
-	ctx := NewContext(logger, keyStore, registry)
+	ctx := c.NewContext(logger, keyStore, registry)
 	retrieved, found := ctx.GetFeature("test-feature")
 
 	assert.True(t, found)

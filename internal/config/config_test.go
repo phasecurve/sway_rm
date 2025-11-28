@@ -10,13 +10,15 @@ import (
 )
 
 func TestLoad(t *testing.T) {
-	cfg := Load()
+	cfg := &Config{}
+	cfg.Load()
 
 	assert.NotNil(t, cfg)
 }
 
 func TestIsEnabled_ReturnsTrueByDefault(t *testing.T) {
-	cfg := Load()
+	cfg := &Config{}
+	cfg.Load()
 
 	enabled := cfg.IsEnabled("mpv")
 
@@ -26,7 +28,8 @@ func TestIsEnabled_ReturnsTrueByDefault(t *testing.T) {
 func TestIsEnabled_ReturnsFalseWhenDisabledViaEnv(t *testing.T) {
 	t.Setenv("SWAY_RM_MPV_ENABLED", "false")
 
-	cfg := Load()
+	cfg := &Config{}
+	cfg.Load()
 
 	assert.False(t, cfg.IsEnabled("mpv"))
 }
@@ -38,7 +41,8 @@ func TestLoad_LogsWarningForInvalidBoolValue(t *testing.T) {
 	log.SetOutput(&buf)
 	defer log.SetOutput(os.Stderr)
 
-	cfg := Load()
+	cfg := &Config{}
+	cfg.Load()
 
 	assert.True(t, cfg.IsEnabled("mpv"))
 
@@ -51,7 +55,8 @@ func TestGetFeatureConfig_ReturnsFeatureSpecificConfig(t *testing.T) {
 	t.Setenv("SWAY_RM_MPV_SOCKET_PATH", "/tmp/mpv-test")
 	t.Setenv("SWAY_RM_MPV_TIMEOUT", "30")
 
-	cfg := Load()
+	cfg := &Config{}
+	cfg.Load()
 	mpvConfig := cfg.GetFeatureConfig("mpv")
 
 	assert.Equal(t, "/tmp/mpv-test", mpvConfig["socket_path"])
@@ -59,7 +64,8 @@ func TestGetFeatureConfig_ReturnsFeatureSpecificConfig(t *testing.T) {
 }
 
 func TestGetFeatureConfig_ReturnsEmptyMapWhenNoConfig(t *testing.T) {
-	cfg := Load()
+	cfg := &Config{}
+	cfg.Load()
 
 	trackpadConfig := cfg.GetFeatureConfig("trackpad")
 

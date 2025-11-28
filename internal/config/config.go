@@ -11,11 +11,21 @@ const (
 	swayRmPrefix = "SWAY_RM_"
 )
 
+type Configuration interface {
+	Load()
+	IsEnabled(featureName string) bool
+	GetFeatureConfig(featureName string) map[string]string
+}
+
 type Config struct {
 	settings map[string]map[string]string
 }
 
-func Load() *Config {
+func NewConfig() *Config {
+	return &Config{}
+}
+
+func (c *Config) Load() {
 	settings := make(map[string]map[string]string)
 
 	for _, env := range os.Environ() {
@@ -46,7 +56,7 @@ func Load() *Config {
 		settings[featureName][settingName] = value
 	}
 
-	return &Config{settings: settings}
+	c.settings = settings
 }
 
 func (c *Config) IsEnabled(featureName string) bool {
