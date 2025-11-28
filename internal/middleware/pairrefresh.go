@@ -9,29 +9,29 @@ import (
 )
 
 func PairRefresh(keyStore security.KeyStorer, log logger.Logger) gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		apiKey, err := ctx.Cookie("api-key")
+	return func(c *gin.Context) {
+		apiKey, err := c.Cookie("api-key")
 		if err != nil {
-			ctx.Next()
+			c.Next()
 			return
 		}
 
-		existingKey, err := keyStore.GetAPIKey(apiKey)
+		existingKey, err := keyStore.GetAPIKey(c.Request.Context(), apiKey)
 		if err != nil {
-			ctx.Next()
+			c.Next()
 			return
 		}
 
 		if existingKey.TTL.Before(time.Now()) {
-			ctx.Next()
+			c.Next()
 			return
 		}
 
 		newExpiry := existingKey.TTL.Add(30 * time.Minute)
-		if err := keyStore.StoreAPIKey(apiKey, newExpiry); err != nil {
+		if err := keyStore.StoreAPIKey(c.Request.Context(), apiKey, newExpiry); err != nil {
 			log.Printf("failed to refresh API key TTL: %v", err)
 		}
 
-		ctx.Next()
+		c.Next()
 	}
 }

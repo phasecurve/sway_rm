@@ -1,9 +1,10 @@
 package security
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -18,19 +19,22 @@ type APIKey struct {
 }
 
 type KeyStorer interface {
-	GetAPIKey(apiKey string) (*APIKey, error)
-	ValidateAPIKey(apiKey string) bool
-	StoreAPIKey(apiKey string, expiresAt time.Time) error
+	GetAPIKey(ctx context.Context, apiKey string) (*APIKey, error)
+	ValidateAPIKey(ctx context.Context, apiKey string) bool
+	StoreAPIKey(ctx context.Context, apiKey string, expiresAt time.Time) error
 }
 
 type KeyStore struct {
 	db *bolt.DB
 }
 
-func (k *KeyStore) GetAPIKey(apiKey string) (*APIKey, error) {
+func (k *KeyStore) GetAPIKey(ctx context.Context, apiKey string) (*APIKey, error) {
 	var expiresAt time.Time
 
 	if err := k.db.View(func(tx *bolt.Tx) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		b := tx.Bucket([]byte(apiKeysBucketName))
 		if b == nil {
 			return nil
@@ -45,7 +49,7 @@ func (k *KeyStore) GetAPIKey(apiKey string) (*APIKey, error) {
 		}
 		return nil
 	}); err != nil {
-		return nil, errors.New("api key not in store")
+		return nil, fmt.Errorf("failed to get API key: %w", err)
 	}
 	return &APIKey{Key: apiKey, TTL: expiresAt}, nil
 }
@@ -54,9 +58,12 @@ func NewKeyStore(db *bolt.DB) *KeyStore {
 	return &KeyStore{db: db}
 }
 
-func (k *KeyStore) ValidateAPIKey(apiKey string) bool {
+func (k *KeyStore) ValidateAPIKey(ctx context.Context, apiKey string) bool {
 	var isValid bool
 	if err := k.db.View(func(tx *bolt.Tx) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		b := tx.Bucket([]byte(apiKeysBucketName))
 		if b == nil {
 			return nil
@@ -80,8 +87,11 @@ func (k *KeyStore) ValidateAPIKey(apiKey string) bool {
 	return isValid
 }
 
-func (k *KeyStore) StoreAPIKey(apiKey string, expiresAt time.Time) error {
+func (k *KeyStore) StoreAPIKey(ctx context.Context, apiKey string, expiresAt time.Time) error {
 	return k.db.Update(func(tx *bolt.Tx) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		b, err := tx.CreateBucketIfNotExists([]byte(apiKeysBucketName))
 		if err != nil {
 			return err

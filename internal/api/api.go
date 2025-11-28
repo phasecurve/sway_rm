@@ -34,7 +34,7 @@ func (s *Server) getRoot(c *gin.Context) {
 	state := internal.StateUnpaired
 	for _, cookie := range c.Request.Cookies() {
 		if cookie.Name == apiKeyCookieName {
-			valid := s.KeyStore.ValidateAPIKey(cookie.Value)
+			valid := s.KeyStore.ValidateAPIKey(c.Request.Context(), cookie.Value)
 			if valid {
 				state = internal.StatePaired
 			} else {
@@ -55,7 +55,7 @@ func (s *Server) getRoot(c *gin.Context) {
 func (s *Server) getStatus(c *gin.Context) {
 	for _, cookie := range c.Request.Cookies() {
 		if cookie.Name == apiKeyCookieName {
-			if s.KeyStore.ValidateAPIKey(cookie.Value) {
+			if s.KeyStore.ValidateAPIKey(c.Request.Context(), cookie.Value) {
 				c.Status(http.StatusOK)
 				return
 			}
@@ -77,7 +77,7 @@ func (s *Server) postPair(c *gin.Context) {
 
 	apiKey := s.APICodeGenerator()
 
-	if err := s.KeyStore.StoreAPIKey(apiKey, time.Now().Add(1*time.Hour)); err != nil {
+	if err := s.KeyStore.StoreAPIKey(c.Request.Context(), apiKey, time.Now().Add(1*time.Hour)); err != nil {
 		c.Status(http.StatusInternalServerError)
 		return
 	}

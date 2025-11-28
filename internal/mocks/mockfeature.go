@@ -1,5 +1,7 @@
 package mocks
 
+import "context"
+
 type MockFeature struct {
 	name string
 }
@@ -14,11 +16,11 @@ func (m *MockFeature) GetName() string {
 	return m.name
 }
 
-func (m *MockFeature) Init() error {
+func (m *MockFeature) Init(ctx context.Context) error {
 
 	return nil
 }
 
-func (m *MockFeature) Shutdown() error {
+func (m *MockFeature) Shutdown(ctx context.Context) error {
 	return nil
 }

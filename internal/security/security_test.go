@@ -1,6 +1,7 @@
 package security
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -18,12 +19,13 @@ func TestValidateAPIKey_ValidKey_ReturnsTrue(t *testing.T) {
 
 	keyStore := NewKeyStore(db)
 
+	ctx := context.Background()
 	apiKey := "test-api-key-123"
 	expiresAt := time.Now().Add(1 * time.Hour)
-	err = keyStore.StoreAPIKey(apiKey, expiresAt)
+	err = keyStore.StoreAPIKey(ctx, apiKey, expiresAt)
 	assert.NoError(t, err)
 
-	valid := keyStore.ValidateAPIKey(apiKey)
+	valid := keyStore.ValidateAPIKey(ctx, apiKey)
 
 	assert.True(t, valid, "valid API key should return true")
 }
@@ -37,7 +39,8 @@ func TestValidateAPIKey_NonExistentKey_ReturnsFalse(t *testing.T) {
 
 	keyStore := NewKeyStore(db)
 
-	valid := keyStore.ValidateAPIKey("non-existent-key")
+	ctx := context.Background()
+	valid := keyStore.ValidateAPIKey(ctx, "non-existent-key")
 
 	assert.False(t, valid, "non-existent API key should return false")
 }

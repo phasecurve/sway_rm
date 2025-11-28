@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -162,7 +163,7 @@ func TestRoot_Paired_ShowPairedMessage(t *testing.T) {
 	server.SetupRoutes(router)
 
 	apiKey := "some-valid-key"
-	keyStore.StoreAPIKey(apiKey, time.Now().Add(1*time.Hour))
+	keyStore.StoreAPIKey(context.Background(), apiKey, time.Now().Add(1*time.Hour))
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/", nil)
@@ -191,7 +192,7 @@ func TestRoot_ServerCookieTTLReached_ShowExpiredMessage(t *testing.T) {
 	server.SetupRoutes(router)
 
 	apiKey := "expired-key"
-	keyStore.StoreAPIKey(apiKey, time.Now().Add(-1*time.Hour))
+	keyStore.StoreAPIKey(context.Background(), apiKey, time.Now().Add(-1*time.Hour))
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/", nil)
@@ -260,7 +261,7 @@ func TestValidateAndSaveAPIKey_ValidShortCode_CookieMatchesKeyStore(t *testing.T
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	router.ServeHTTP(w, req)
-	apiKeyInKs, err := ks.GetAPIKey(apiKey)
+	apiKeyInKs, err := ks.GetAPIKey(context.Background(), apiKey)
 	if err != nil {
 		assert.Fail(t, "api key not in the key store")
 	}
@@ -415,7 +416,7 @@ func TestPairRefreshMiddleware_ValidAPIKey_ExtendsExpiryBy30Minutes(t *testing.T
 
 	apiKey := "sliding-window-key"
 	initialExpiry := time.Now().Add(1 * time.Hour)
-	keyStore.StoreAPIKey(apiKey, initialExpiry)
+	keyStore.StoreAPIKey(context.Background(), apiKey, initialExpiry)
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/api/status", nil)
@@ -428,7 +429,7 @@ func TestPairRefreshMiddleware_ValidAPIKey_ExtendsExpiryBy30Minutes(t *testing.T
 
 	assert.Equal(t, http.StatusOK, w.Code, "should return OK for valid API key")
 
-	updatedKey, err := keyStore.GetAPIKey(apiKey)
+	updatedKey, err := keyStore.GetAPIKey(context.Background(), apiKey)
 	assert.NoError(t, err, "should retrieve API key from store")
 	assert.NotNil(t, updatedKey)
 
@@ -477,7 +478,7 @@ func TestPairRefreshMiddleware_DatabaseClosed_ContinuesGracefully(t *testing.T) 
 
 	apiKey := "test-key"
 	initialExpiry := time.Now().Add(1 * time.Hour)
-	keyStore.StoreAPIKey(apiKey, initialExpiry)
+	keyStore.StoreAPIKey(context.Background(), apiKey, initialExpiry)
 
 	db.Close()
 
@@ -502,7 +503,7 @@ func TestPairRefreshMiddleware_StoreAPIKeyFails_LogsError(t *testing.T) {
 
 	apiKey := "test-key"
 	initialExpiry := time.Now().Add(1 * time.Hour)
-	realKeyStore.StoreAPIKey(apiKey, initialExpiry)
+	realKeyStore.StoreAPIKey(context.Background(), apiKey, initialExpiry)
 
 	wrappedKeyStore := &testKeyStoreWrapper{
 		KeyStore: realKeyStore,
@@ -537,9 +538,9 @@ type testKeyStoreWrapper struct {
 	onStoreAPIKey func()
 }
 
-func (w *testKeyStoreWrapper) StoreAPIKey(apiKey string, expiresAt time.Time) error {
+func (w *testKeyStoreWrapper) StoreAPIKey(ctx context.Context, apiKey string, expiresAt time.Time) error {
 	if w.onStoreAPIKey != nil {
 		w.onStoreAPIKey()
 	}
-	return w.KeyStore.StoreAPIKey(apiKey, expiresAt)
+	return w.KeyStore.StoreAPIKey(ctx, apiKey, expiresAt)
 }

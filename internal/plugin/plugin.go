@@ -1,14 +1,16 @@
 package plugin
 
 import (
+	"context"
+
 	logger "github.com/phasecurve/sway_rm/internal/logger"
 	"github.com/phasecurve/sway_rm/internal/security"
 )
 
 type Feature interface {
 	GetName() string
-	Init() error
-	Shutdown() error
+	Init(ctx context.Context) error
+	Shutdown(ctx context.Context) error
 }
 
 type Context struct {

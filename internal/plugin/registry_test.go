@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"context"
 	"testing"
 
 	mk "github.com/phasecurve/sway_rm/internal/mocks"
@@ -46,7 +47,7 @@ func TestGet_ReturnsFalseForNonExistentFeature(t *testing.T) {
 func TestFeature_CanBeInitialized(t *testing.T) {
 	feature := new(mk.MockFeature).WithName("test")
 
-	err := feature.Init()
+	err := feature.Init(context.Background())
 
 	assert.NoError(t, err)
 }
@@ -58,7 +59,7 @@ func TestInitAll_CallsInitOnAllFeatures(t *testing.T) {
 
 	registry.Register(feature1)
 	registry.Register(feature2)
-	err := registry.InitAll()
+	err := registry.InitAll(context.Background())
 
 	assert.NoError(t, err)
 }
@@ -66,7 +67,7 @@ func TestInitAll_CallsInitOnAllFeatures(t *testing.T) {
 func TestFeature_CanBeShutdown(t *testing.T) {
 	feature := new(mk.MockFeature).WithName("test")
 
-	err := feature.Shutdown()
+	err := feature.Shutdown(context.Background())
 
 	assert.NoError(t, err)
 }
@@ -78,7 +79,7 @@ func TestShutdownAll_CallsShutdownOnAllFeatures(t *testing.T) {
 
 	registry.Register(feature1)
 	registry.Register(feature2)
-	err := registry.ShutdownAll()
+	err := registry.ShutdownAll(context.Background())
 
 	assert.NoError(t, err)
 }

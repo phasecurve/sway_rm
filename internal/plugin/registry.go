@@ -1,16 +1,16 @@
 package plugin
 
 import (
+	"context"
 	"errors"
 	"fmt"
-	"strings"
 )
 
 type FeatureRegistry interface {
 	Register(Feature) error
 	Get(string) (Feature, bool)
-	InitAll() error
-	ShutdownAll() error
+	InitAll(ctx context.Context) error
+	ShutdownAll(ctx context.Context) error
 }
 
 type Registry struct {
@@ -33,28 +33,28 @@ func (r *Registry) Get(featureName string) (Feature, bool) {
 	return feature, found
 }
 
-func (r *Registry) InitAll() error {
-	errs := strings.Builder{}
+func (r *Registry) InitAll(ctx context.Context) error {
+	var errs []error
 	for _, f := range r.features {
-		if err := f.Init(); err != nil {
-			errs.WriteString(fmt.Sprintf("failed to init %s: %v\n", f.GetName(), err))
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := f.Init(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("failed to init %s: %w", f.GetName(), err))
 		}
 	}
-	if errs.Len() > 0 {
-		return errors.New(errs.String())
-	}
-	return nil
+	return errors.Join(errs...)
 }
 
-func (r *Registry) ShutdownAll() error {
-	errs := strings.Builder{}
+func (r *Registry) ShutdownAll(ctx context.Context) error {
+	var errs []error
 	for _, f := range r.features {
-		if err := f.Shutdown(); err != nil {
-			errs.WriteString(fmt.Sprintf("failed to shutdown %s: %v\n", f.GetName(), err))
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := f.Shutdown(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("failed to shutdown %s: %w", f.GetName(), err))
 		}
 	}
-	if errs.Len() > 0 {
-		return errors.New(errs.String())
-	}
-	return nil
+	return errors.Join(errs...)
 }
