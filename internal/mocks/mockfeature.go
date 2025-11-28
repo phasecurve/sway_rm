@@ -1,4 +1,4 @@
-package internal
+package mocks
 
 type MockFeature struct {
 	name string
