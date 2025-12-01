@@ -10,6 +10,7 @@ import (
 	"github.com/phasecurve/sway_rm/internal/api"
 	"github.com/phasecurve/sway_rm/internal/plugins/focus"
 	"github.com/phasecurve/sway_rm/internal/security"
+	"github.com/phasecurve/sway_rm/internal/sway"
 )
 
 func main() {
@@ -33,7 +34,7 @@ func main() {
 		api.WithLogger(logger),
 	)
 
-	focusFeature := focus.NewFocusFeature(logger)
+	focusFeature := focus.NewFocusFeature(logger, sway.NewClient())
 	server.RegisterFeature(focusFeature)
 
 	r := gin.Default()

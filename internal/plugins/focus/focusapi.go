@@ -8,25 +8,30 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/phasecurve/sway_rm/internal/logger"
+	"github.com/phasecurve/sway_rm/internal/sway"
 )
 
 type FocusFeature struct {
-	logger logger.Logger
+	logger     logger.Logger
+	swayClient sway.Client
 }
 
-func NewFocusFeature(l logger.Logger) *FocusFeature {
+func NewFocusFeature(l logger.Logger, swayClient sway.Client) *FocusFeature {
 	if l == nil {
 		l = log.New(os.Stderr, "", log.LstdFlags)
 	}
 	return &FocusFeature{
-		logger: l,
+		logger:     l,
+		swayClient: swayClient,
 	}
 }
 
 func (f *FocusFeature) RegisterRoutes(router *gin.Engine) {
 	api := router.Group("/api/focus")
-	api.POST("/left", func(ctx *gin.Context) {
-		f.logger.Printf("focus left")
+	api.POST("/:direction", func(ctx *gin.Context) {
+		direction := ctx.Param("direction")
+		f.logger.Printf("focus %s", direction)
+		f.swayClient.Focus(ctx, sway.Direction(direction))
 		ctx.Status(http.StatusOK)
 	})
 }
