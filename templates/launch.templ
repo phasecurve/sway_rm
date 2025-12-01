@@ -10,12 +10,14 @@ templ Launch(pairState internal.PairState) {
     <html>
     <head>
         <title>Sway RM</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     </head>
     <body>
         <h1>Sway RM</h1>
         if pairState == internal.StatePaired {
             <p>Paired</p>
+            @components.FocusControls()
         } else if pairState == internal.StateExpired {
             <p class="warning">Session expired. Please pair again.</p>
             @components.PairForm()

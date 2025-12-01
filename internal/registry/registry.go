@@ -19,6 +19,14 @@ func (r *Registry) Register(feature p.Feature) error {
 	return nil
 }
 
+func (r *Registry) GetAll() []p.Feature {
+	features := []p.Feature{}
+	for _, f := range r.features {
+		features = append(features, f)
+	}
+	return features
+}
+
 func (r *Registry) Get(featureName string) (p.Feature, bool) {
 	feature, found := r.features[featureName]
 	return feature, found

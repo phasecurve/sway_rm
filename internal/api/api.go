@@ -28,6 +28,10 @@ func (s *Server) SetupRoutes(router *gin.Engine) {
 	api.GET("/", s.getRoot)
 	api.GET("/api/status", s.getStatus)
 	api.POST("/api/pair", s.postPair)
+
+	for _, feature := range s.registry.GetAll() {
+		feature.RegisterRoutes(router)
+	}
 }
 
 func (s *Server) getRoot(c *gin.Context) {

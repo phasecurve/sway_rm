@@ -8,6 +8,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 
 	"github.com/phasecurve/sway_rm/internal/api"
+	"github.com/phasecurve/sway_rm/internal/plugins/focus"
 	"github.com/phasecurve/sway_rm/internal/security"
 )
 
@@ -31,6 +32,9 @@ func main() {
 		api.WithOutput(os.Stdout),
 		api.WithLogger(logger),
 	)
+
+	focusFeature := focus.NewFocusFeature(logger)
+	server.RegisterFeature(focusFeature)
 
 	r := gin.Default()
 	server.SetupRoutes(r)

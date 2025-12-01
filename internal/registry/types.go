@@ -8,6 +8,7 @@ import (
 
 type FeatureRegistry interface {
 	Register(p.Feature) error
+	GetAll() []p.Feature
 	Get(string) (p.Feature, bool)
 	InitAll(ctx context.Context) error
 	ShutdownAll(ctx context.Context) error

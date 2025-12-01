@@ -15,6 +15,10 @@ func (m *MockRegistry) Register(f p.Feature) error {
 	return nil
 }
 
+func (m *MockRegistry) GetAll() []p.Feature {
+	return []p.Feature{}
+}
+
 func (m *MockRegistry) Get(name string) (p.Feature, bool) {
 	return nil, false
 }

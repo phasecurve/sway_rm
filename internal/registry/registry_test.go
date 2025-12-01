@@ -100,3 +100,26 @@ func TestContext_GetFeature_ReturnsFeatureFromRegistry(t *testing.T) {
 	assert.True(t, found)
 	assert.Equal(t, feature, retrieved)
 }
+
+func TestGetAll_ReturnsAllRegisteredFeatures(t *testing.T) {
+	registry := r.NewRegistry()
+	feature1 := new(m.MockFeature).WithName("feature-1")
+	feature2 := new(m.MockFeature).WithName("feature-2")
+	registry.Register(feature1)
+	registry.Register(feature2)
+
+	allFeatures := registry.GetAll()
+
+	assert.Len(t, allFeatures, 2)
+	assert.Contains(t, allFeatures, feature1)
+	assert.Contains(t, allFeatures, feature2)
+}
+
+func TestGetAll_ReturnsEmptySliceWhenNoFeatures(t *testing.T) {
+	registry := r.NewRegistry()
+
+	allFeatures := registry.GetAll()
+
+	assert.Empty(t, allFeatures)
+	assert.NotNil(t, allFeatures)
+}

@@ -1,0 +1,15 @@
+package components
+
+templ FocusControls() {
+    <div style="margin-top: 20px;">
+        <h2>Focus Controls</h2>
+        <div style="display: flex; justify-content: center; margin-top: 20px;">
+            <button
+                hx-post="/api/focus/left"
+                hx-swap="none"
+                style="font-size: 48px; padding: 20px 40px; cursor: pointer;">
+                ←
+            </button>
+        </div>
+    </div>
+}

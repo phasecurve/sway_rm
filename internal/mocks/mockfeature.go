@@ -1,6 +1,10 @@
 package mocks
 
-import "context"
+import (
+	"context"
+
+	"github.com/gin-gonic/gin"
+)
 
 type MockFeature struct {
 	name string
@@ -23,4 +27,7 @@ func (m *MockFeature) Init(ctx context.Context) error {
 
 func (m *MockFeature) Shutdown(ctx context.Context) error {
 	return nil
+}
+
+func (m *MockFeature) RegisterRoutes(router *gin.Engine) {
 }

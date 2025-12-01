@@ -7,6 +7,8 @@ import (
 	"time"
 
 	logger "github.com/phasecurve/sway_rm/internal/logger"
+	p "github.com/phasecurve/sway_rm/internal/plugins"
+	"github.com/phasecurve/sway_rm/internal/registry"
 	"github.com/phasecurve/sway_rm/internal/security"
 )
 
@@ -16,11 +18,35 @@ type Server struct {
 	KeyStore           security.KeyStorer
 	Output             io.Writer
 	Logger             logger.Logger
+	registry           registry.FeatureRegistry
 	currentPairingCode string
 	pairingCodeExpiry  time.Time
 }
 
+func NewServer(opts ...ServerOption) *Server {
+	s := &Server{
+		ShortCodeGenerator: security.GenerateShortCode,
+		APICodeGenerator:   security.GenerateAPIKey,
+		Output:             os.Stdout,
+		registry:           registry.NewRegistry(),
+	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
+}
+
+func (s *Server) RegisterFeature(feature p.Feature) error {
+	return s.registry.Register(feature)
+}
+
 type ServerOption func(*Server)
+
+func WithRegistry(registry registry.FeatureRegistry) ServerOption {
+	return func(s *Server) {
+		s.registry = registry
+	}
+}
 
 func WithKeyStore(keyStore security.KeyStorer) ServerOption {
 	return func(s *Server) {
@@ -50,18 +76,6 @@ func WithLogger(logger logger.Logger) ServerOption {
 	return func(s *Server) {
 		s.Logger = logger
 	}
-}
-
-func NewServer(opts ...ServerOption) *Server {
-	s := &Server{
-		ShortCodeGenerator: security.GenerateShortCode,
-		APICodeGenerator:   security.GenerateAPIKey,
-		Output:             os.Stdout,
-	}
-	for _, opt := range opts {
-		opt(s)
-	}
-	return s
 }
 
 func (s *Server) resetPairingCode() {

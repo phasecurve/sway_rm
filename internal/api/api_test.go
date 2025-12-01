@@ -45,10 +45,10 @@ func createTestLogger() *log.Logger {
 func TestStatus_NotPaired_Unauthorized(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		KeyStore: keyStore,
-		Logger:   createTestLogger(),
-	}
+	server := NewServer(
+		WithKeyStore(keyStore),
+		WithLogger(createTestLogger()),
+	)
 	server.SetupRoutes(router)
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/api/status", nil)
@@ -63,12 +63,12 @@ func TestRoot_ReturnsOK(t *testing.T) {
 	router := gin.Default()
 
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           keyStore,
-		Output:             os.Stdout,
-		Logger:             createTestLogger(),
-	}
+	server := NewServer(
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(keyStore),
+		WithLogger(createTestLogger()),
+		WithOutput(os.Stdout),
+	)
 	server.SetupRoutes(router)
 
 	w := httptest.NewRecorder()
@@ -81,12 +81,12 @@ func TestRoot_ReturnsOK(t *testing.T) {
 func TestRoot_NotPaired_ShowsForm(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           keyStore,
-		Output:             os.Stdout,
-		Logger:             createTestLogger(),
-	}
+	server := NewServer(
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(keyStore),
+		WithOutput(os.Stdout),
+		WithLogger(createTestLogger()),
+	)
 	server.SetupRoutes(router)
 
 	w := httptest.NewRecorder()
@@ -102,10 +102,10 @@ func TestRoot_NotPaired_ShowsForm(t *testing.T) {
 func TestRoot_NotPaired_DoesNotShowPaired(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger:   createTestLogger(),
-		KeyStore: keyStore,
-	}
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithKeyStore(keyStore),
+	)
 	server.SetupRoutes(router)
 
 	w := httptest.NewRecorder()
@@ -120,13 +120,11 @@ func TestPair_ValidShortCode_ReturnsAPIKey(t *testing.T) {
 	expectedKey := "123456"
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger:   createTestLogger(),
-		KeyStore: keyStore,
-		APICodeGenerator: func() string {
-			return expectedKey
-		},
-	}
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithKeyStore(keyStore),
+		WithAPICodeGenerator(func() string { return expectedKey }),
+	)
 	server.SetupRoutes(router)
 	server.currentPairingCode = "123456"
 
@@ -154,12 +152,12 @@ func TestPair_ValidShortCode_ReturnsAPIKey(t *testing.T) {
 func TestRoot_Paired_ShowPairedMessage(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger:             createTestLogger(),
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           keyStore,
-		pairingCodeExpiry:  time.Now().Add(1 * time.Hour),
-	}
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(keyStore),
+	)
+	server.pairingCodeExpiry = time.Now().Add(1 * time.Hour)
 	server.SetupRoutes(router)
 
 	apiKey := "some-valid-key"
@@ -183,12 +181,12 @@ func TestRoot_Paired_ShowPairedMessage(t *testing.T) {
 func TestRoot_ServerCookieTTLReached_ShowExpiredMessage(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger:             createTestLogger(),
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           keyStore,
-		Output:             os.Stdout,
-	}
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(keyStore),
+		WithOutput(os.Stdout),
+	)
 	server.SetupRoutes(router)
 
 	apiKey := "expired-key"
@@ -212,11 +210,11 @@ func TestRoot_ServerCookieTTLReached_ShowExpiredMessage(t *testing.T) {
 func TestPair_InvalidShortCode_ShowsError(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger:           createTestLogger(),
-		KeyStore:         keyStore,
-		APICodeGenerator: func() string { return "test-key" },
-	}
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithKeyStore(keyStore),
+		WithAPICodeGenerator(func() string { return "test-key" }),
+	)
 	server.SetupRoutes(router)
 
 	shortCode := url.Values{}
@@ -281,14 +279,14 @@ func TestRoot_NotPaired_DoesNotRegeneratePairingCodeIfAlreadySet(t *testing.T) {
 	router := gin.Default()
 	callCount := 0
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger: createTestLogger(),
-		ShortCodeGenerator: func() string {
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithShortCodeGenerator(func() string {
 			callCount++
 			return fmt.Sprintf("code-%d", callCount)
-		},
-		KeyStore: keyStore,
-	}
+		}),
+		WithKeyStore(keyStore),
+	)
 	server.currentPairingCode = "existing-code"
 	server.pairingCodeExpiry = time.Now().Add(1 * time.Hour)
 	server.SetupRoutes(router)
@@ -305,14 +303,14 @@ func TestRoot_NotPaired_RegeneratesPairingCodeIfExpired(t *testing.T) {
 	router := gin.Default()
 	callCount := 0
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		Logger: createTestLogger(),
-		ShortCodeGenerator: func() string {
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithShortCodeGenerator(func() string {
 			callCount++
 			return fmt.Sprintf("code-%d", callCount)
-		},
-		KeyStore: keyStore,
-	}
+		}),
+		WithKeyStore(keyStore),
+	)
 	server.currentPairingCode = "expired-code"
 	server.pairingCodeExpiry = time.Now().Add(-10 * time.Minute)
 	server.SetupRoutes(router)
@@ -332,12 +330,12 @@ func TestRoot_NotPaired_PrintsPairingCodeWhenGenerated(t *testing.T) {
 	keyStore, _ := createTestKeyStore(t)
 
 	var output bytes.Buffer
-	server := &Server{
-		Logger:             createTestLogger(),
-		ShortCodeGenerator: func() string { return "987654" },
-		KeyStore:           keyStore,
-		Output:             &output,
-	}
+	server := NewServer(
+		WithLogger(createTestLogger()),
+		WithShortCodeGenerator(func() string { return "987654" }),
+		WithKeyStore(keyStore),
+		WithOutput(&output),
+	)
 	server.SetupRoutes(router)
 
 	w := httptest.NewRecorder()
@@ -352,13 +350,13 @@ func TestRoot_NotPaired_PrintsPairingCodeWhenGenerated(t *testing.T) {
 func TestPair_ValidShortCode_InvalidatesPairingCode(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		APICodeGenerator:   func() string { return "test-api-key" },
-		KeyStore:           keyStore,
-		Output:             os.Stdout,
-		Logger:             createTestLogger(),
-	}
+	server := NewServer(
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithAPICodeGenerator(func() string { return "test-api-key" }),
+		WithKeyStore(keyStore),
+		WithOutput(os.Stdout),
+		WithLogger(createTestLogger()),
+	)
 	server.currentPairingCode = "single-use"
 	server.SetupRoutes(router)
 
@@ -385,7 +383,7 @@ func TestPair_ValidShortCode_InvalidatesPairingCode(t *testing.T) {
 }
 
 func TestServer_IsShortCodeSet_ReturnsTrueWhenCodeExists(t *testing.T) {
-	server := &Server{}
+	server := NewServer()
 
 	assert.False(t, server.isShortCodeSet(), "should return false when code is empty")
 
@@ -394,7 +392,7 @@ func TestServer_IsShortCodeSet_ReturnsTrueWhenCodeExists(t *testing.T) {
 }
 
 func TestServer_HasShortCodeExpired_ReturnsTrueWhenExpired(t *testing.T) {
-	server := &Server{}
+	server := NewServer()
 
 	server.pairingCodeExpiry = time.Now().Add(-1 * time.Minute)
 	assert.True(t, server.hasShortCodeExpired(), "should return true when expired")
@@ -406,12 +404,12 @@ func TestServer_HasShortCodeExpired_ReturnsTrueWhenExpired(t *testing.T) {
 func TestPairRefreshMiddleware_ValidAPIKey_ExtendsExpiryBy30Minutes(t *testing.T) {
 	router := gin.Default()
 	keyStore, _ := createTestKeyStore(t)
-	server := &Server{
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           keyStore,
-		pairingCodeExpiry:  time.Now().Add(1 * time.Hour),
-		Logger:             createTestLogger(),
-	}
+	server := NewServer(
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(keyStore),
+		WithLogger(createTestLogger()),
+	)
+	server.pairingCodeExpiry = time.Now().Add(1 * time.Hour)
 	server.SetupRoutes(router)
 
 	apiKey := "sliding-window-key"
@@ -442,11 +440,11 @@ func TestPair_StoreAPIKeyFails_ReturnsInternalServerError(t *testing.T) {
 	router := gin.Default()
 	keyStore, db := createTestKeyStore(t)
 
-	server := &Server{
-		KeyStore:         keyStore,
-		APICodeGenerator: func() string { return "test-key" },
-		Logger:           createTestLogger(),
-	}
+	server := NewServer(
+		WithKeyStore(keyStore),
+		WithAPICodeGenerator(func() string { return "test-key" }),
+		WithLogger(createTestLogger()),
+	)
 	server.currentPairingCode = "valid-code"
 	server.SetupRoutes(router)
 
@@ -468,12 +466,12 @@ func TestPair_StoreAPIKeyFails_ReturnsInternalServerError(t *testing.T) {
 func TestPairRefreshMiddleware_DatabaseClosed_ContinuesGracefully(t *testing.T) {
 	router := gin.Default()
 	keyStore, db := createTestKeyStore(t)
-	server := &Server{
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           keyStore,
-		pairingCodeExpiry:  time.Now().Add(1 * time.Hour),
-		Logger:             createTestLogger(),
-	}
+	server := NewServer(
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(keyStore),
+		WithLogger(createTestLogger()),
+	)
+	server.pairingCodeExpiry = time.Now().Add(1 * time.Hour)
 	server.SetupRoutes(router)
 
 	apiKey := "test-key"
@@ -512,12 +510,12 @@ func TestPairRefreshMiddleware_StoreAPIKeyFails_LogsError(t *testing.T) {
 		},
 	}
 
-	server := &Server{
-		ShortCodeGenerator: fakeShortCodeGenerator(),
-		KeyStore:           wrappedKeyStore,
-		Logger:             testLogger,
-		pairingCodeExpiry:  time.Now().Add(1 * time.Hour),
-	}
+	server := NewServer(
+		WithShortCodeGenerator(fakeShortCodeGenerator()),
+		WithKeyStore(wrappedKeyStore),
+		WithLogger(testLogger),
+	)
+	server.pairingCodeExpiry = time.Now().Add(1 * time.Hour)
 	server.SetupRoutes(router)
 
 	w := httptest.NewRecorder()

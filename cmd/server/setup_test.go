@@ -23,17 +23,14 @@ func TestSetupPlugins_LoadsConfig(t *testing.T) {
 }
 
 func TestSetupPlugins_LoadsConfigAndInitializesPlugins(t *testing.T) {
-	// Arrange
 	ctx := context.Background()
 	logger := &m.MockLogger{}
 	keyStore := &m.MockKeyStore{}
 	registry := &m.MockRegistry{}
 	config := &m.MockConfig{}
 
-	// Act
 	err := setupPlugins(ctx, logger, keyStore, registry, config)
 
-	// Assert
 	assert.NoError(t, err)
 	assert.True(t, config.LoadCalled, "it should call Load on the config")
 	assert.True(t, registry.InitAllCalled, "it should call InitAll on the registry")
